@@ -1,0 +1,23 @@
+import puppeteer from 'puppeteer-core';
+const b = await puppeteer.connect({ browserURL: 'http://localhost:9334', defaultViewport: { width: 1200, height: 850 } });
+const p = await b.newPage();
+p.on('pageerror', (e) => console.log('PAGEERR', e.message));
+p.on('console', (m) => m.type() === 'error' && console.log('CONSOLE', m.text()));
+await p.evaluateOnNewDocument(() => { window.__v = []; navigator.vibrate = (x) => (window.__v.push(x), true); });
+await p.goto('http://localhost:5199/');
+await p.waitForFunction(() => document.getElementById('engineState').textContent.includes('готов'), { timeout: 20000 });
+await p.click('#btnSettings');
+await p.click('#boardPresets .swatch[data-id="green"]');
+await p.click('#piecePresets .swatch[data-id="gold"]');
+await p.click('#optShape');
+const click = async (sq) => { const h = await p.$(`[data-sq="${sq}"]`); const r = await h.boundingBox(); await p.mouse.click(r.x + r.width / 2, r.y + r.height / 2); };
+await p.click('#btnSettingsClose');
+await click('e2'); await click('e4'); await new Promise((r) => setTimeout(r, 2500));
+await p.screenshot({ path: 'scripts/shot2.png' });
+console.log('stored', await p.evaluate(() => localStorage.getItem('chess_manager_settings_v1')));
+// audio context created?
+console.log('vibes', JSON.stringify(await p.evaluate(() => window.__v)));
+await p.setViewport({ width: 390, height: 800, isMobile: true, hasTouch: true });
+await p.click('#btnSettings'); await new Promise((r) => setTimeout(r, 300));
+await p.screenshot({ path: 'scripts/shot3.png' });
+await p.close(); b.disconnect();

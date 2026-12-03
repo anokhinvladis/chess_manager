@@ -1,10 +1,14 @@
 import { Chess } from 'chess.js';
 import { Engine, winPct, fmtEval } from './engine.js';
 import { OPENINGS, GROUPS, openingName, continuations, norm } from './openings.js';
+import { settings, applySettings, initSettingsUI, onSettingsChange } from './settings.js';
+import { moveFeedback, play } from './feedback.js';
 
 const $ = (id) => document.getElementById(id);
 const FILES = 'abcdefgh';
 const GLYPH = { k: '♚', q: '♛', r: '♜', b: '♝', n: '♞', p: '♟' };
+const HOLLOW = { k: '♔', q: '♕', r: '♖', b: '♗', n: '♘', p: '♙' };
+const glyph = (t, c) => (c === 'w' && settings.shape === 'hollow' ? HOLLOW[t] : GLYPH[t]) + '\uFE0E';
 const PIECE_RU = { p: 'пешку', n: 'коня', b: 'слона', r: 'ладью', q: 'ферзя', k: 'короля' };
 
 // Уровни бота
@@ -298,6 +302,7 @@ async function playMove(m, byUser) {
   const mv = S.game.move({ from: m.from, to: m.to, promotion: m.promotion });
   S.sel = null; S.targets = []; S.arrows = [];
   render();
+  soundFor(mv, !byUser && S.mode === 'bot');
   if (S.mode !== 'book' || !S.book || S.book.done) {
     if (byUser || S.mode === 'free') {
       await coachMove(fenBefore, mv, ply);
@@ -310,6 +315,13 @@ async function playMove(m, byUser) {
   }
   if (byUser || S.mode === 'free') analyzeCurrent();
   maybeBotMove();
+}
+
+function soundFor(mv, byBot) {
+  const g = S.game; let result = null;
+  if (g.isCheckmate()) result = S.mode === 'bot' ? (mv.color === S.userColor ? 'win' : 'lose') : 'win';
+  else if (g.isGameOver()) result = 'draw';
+  moveFeedback(mv, { byBot, over: g.isGameOver(), result });
 }
 
 async function maybeBotMove() {
@@ -386,7 +398,7 @@ function resetGame(fen) {
 }
 
 function newBotGame() {
-  resetGame();
+  resetGame(); play('start');
   const c = $('botColor').value;
   S.userColor = c === 'r' ? (Math.random() < 0.5 ? 'w' : 'b') : c;
   S.orient = S.userColor;
@@ -506,6 +518,7 @@ async function bookAdvance() {
   await new Promise((r) => setTimeout(r, 550));
   if (S.book !== b) return;
   const m = S.game.move(b.op.moves[b.ply]);
+  soundFor(m, true);
   b.ply++;
   S.arrows = []; render();
   bookAdvance();
@@ -515,14 +528,15 @@ function bookUserMove(m) {
   const b = S.book;
   const expect = b.op.moves[b.ply];
   if (norm(m.san) === expect) {
-    S.game.move({ from: m.from, to: m.to, promotion: m.promotion });
+    const done = S.game.move({ from: m.from, to: m.to, promotion: m.promotion });
+    soundFor(done, false);
     b.ply++; b.wrong = 0;
     S.sel = null; S.targets = []; S.arrows = [];
     render();
     bookAdvance();
     return;
   }
-  b.errors++; b.wrong++;
+  b.errors++; b.wrong++; play('error');
   S.sel = null; S.targets = []; render();
   // не раскрываем ответ сразу
   const alt = continuations(S.game.history()).find((c) => c.move === norm(m.san));
@@ -569,4 +583,7 @@ function continueWithBot() {
 }
 
 /* ---------------- старт ---------------- */
+applySettings();
+initSettingsUI();
+onSettingsChange(render);
 setMode('bot');

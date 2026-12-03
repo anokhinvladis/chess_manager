@@ -23,7 +23,7 @@ aside { width: 380px; max-width: 100%; display: flex; flex-direction: column; ga
 
 .sq { position: relative; display: flex; align-items: center; justify-content: center; cursor: pointer; }
 .sq.l { background: var(--light); } .sq.d { background: var(--dark); }
-.sq.last::before { content: ""; position: absolute; inset: 0; background: rgba(255, 225, 60, .38); }
+.sq.last::before { content: ""; position: absolute; inset: 0; background: color-mix(in srgb, var(--hl, #ffe13c) 45%, transparent); }
 .sq.sel::before { content: ""; position: absolute; inset: 0; background: rgba(60, 160, 255, .5); }
 .sq.check { box-shadow: inset 0 0 0 100px rgba(220, 40, 40, .55); }
 .sq.tgt::after { content: ""; position: absolute; width: 28%; height: 28%; border-radius: 50%; background: rgba(0, 0, 0, .22); }
@@ -40,9 +40,9 @@ aside { width: 380px; max-width: 100%; display: flex; flex-direction: column; ga
 .badge.best { background: var(--best); } .badge.good { background: var(--good); } .badge.inacc { background: var(--inacc); }
 .badge.mistake { background: var(--mistake); } .badge.blunder { background: var(--blunder); color: #fff; }
 
-.pc { font-size: calc(var(--board) / 8 * .78); line-height: 1; z-index: 2; pointer-events: none; font-family: "Segoe UI Symbol", "DejaVu Sans", sans-serif; }
-.pc.w { color: #fff; text-shadow: 0 0 2px #000, 0 0 2px #000, 0 0 3px #000, 0 1px 2px #000; }
-.pc.b { color: #151515; text-shadow: 0 0 1px #fff, 0 0 2px rgba(255,255,255,.5); }
+.pc { font-size: calc(var(--board) / 8 * var(--pscale, .78)); line-height: 1; z-index: 2; pointer-events: none; font-family: "Segoe UI Symbol", "DejaVu Sans", sans-serif; }
+.pc.w { color: var(--pw, #fff); text-shadow: 0 0 2px var(--pwo, #000), 0 0 2px var(--pwo, #000), 0 0 3px var(--pwo, #000), 0 1px 2px var(--pwo, #000); }
+.pc.b { color: var(--pb, #151515); text-shadow: 0 0 1px var(--pbo, #fff), 0 0 2px var(--pbo, #fff); }
 .ghost { position: fixed; z-index: 100; pointer-events: none; transform: translate(-50%, -50%); font-size: calc(var(--board) / 8 * .95); }
 
 #promo { position: absolute; inset: 0; z-index: 10; background: rgba(0, 0, 0, .55); display: flex; align-items: center; justify-content: center; gap: 10px; }
@@ -105,3 +105,28 @@ nav#tabs button.on { background: var(--accent); border-color: var(--accent); col
   #promo button { width: 64px; height: 64px; }
 }
 body { -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; }
+
+/* ---------- Настройки ---------- */
+header { flex-wrap: wrap; }
+.gear { margin-left: auto; }
+body.no-coords .coord { display: none; }
+dialog#settings { position: fixed; right: 16px; top: 60px; left: auto; margin: 0; width: 360px; max-width: calc(100vw - 16px); max-height: calc(100vh - 80px); overflow-y: auto; background: var(--card); color: var(--text); border: 1px solid var(--line); border-radius: 12px; padding: 14px; box-shadow: 0 10px 40px rgba(0,0,0,.5); z-index: 50; }
+dialog#settings:not([open]) { display: none; }
+dialog#settings[open] { display: flex; flex-direction: column; gap: 10px; }
+dialog h4 { margin: 8px 0 0; color: var(--accent); }
+.dhead { display: flex; justify-content: space-between; align-items: center; }
+.swatches { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.swatch { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 6px 4px; font-size: 12px; position: relative; }
+.swatch.on { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
+.swatch i { display: inline-block; width: 50%; height: 18px; }
+.swatch:not(.piece) { flex-direction: row; flex-wrap: wrap; justify-content: center; }
+.swatch:not(.piece) span { width: 100%; text-align: center; }
+.swatch.piece b { font-size: 24px; line-height: 1; display: inline; }
+.swatch.piece { flex-direction: row; flex-wrap: wrap; justify-content: center; }
+.swatch.piece span { width: 100%; text-align: center; }
+.pick { justify-content: space-between; }
+.pick label { align-items: flex-start; }
+input[type=color] { width: 56px; height: 34px; padding: 0; border: 1px solid var(--line); border-radius: 6px; background: none; }
+@media (max-width: 900px) {
+  dialog#settings { left: 8px; right: 8px; top: auto; bottom: 8px; width: auto; max-height: 75vh; }
+}
