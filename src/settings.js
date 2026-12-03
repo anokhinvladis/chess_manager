@@ -24,6 +24,7 @@ const DEF = {
   pieces: 'classic', pw: '#ffffff', pb: '#151515', shape: 'solid', scale: 78,
   coords: true, hl: '#ffe13c',
   sound: true, vol: 0.7, vibrate: true,
+  bookAuto: true, bookArrows: false,
 };
 
 export const settings = (() => {
@@ -52,6 +53,7 @@ export function applySettings() {
   document.body.classList.toggle('no-coords', !settings.coords);
 }
 
+export function saveSettings() { save(); }
 function save() {
   localStorage.setItem(KEY, JSON.stringify(settings));
   applySettings();

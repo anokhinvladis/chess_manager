@@ -108,7 +108,8 @@ body { -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; }
 
 /* ---------- Настройки ---------- */
 header { flex-wrap: wrap; }
-.gear { margin-left: auto; }
+.gear { margin-left: 8px; } #btnInstall, #btnFull { margin-left: auto; } #btnInstall:not([hidden]) + #btnFull, #btnFull + .gear { margin-left: 8px; }
+#btnInstall[hidden] + #btnFull { margin-left: auto; }
 body.no-coords .coord { display: none; }
 dialog#settings { position: fixed; right: 16px; top: 60px; left: auto; margin: 0; width: 360px; max-width: calc(100vw - 16px); max-height: calc(100vh - 80px); overflow-y: auto; background: var(--card); color: var(--text); border: 1px solid var(--line); border-radius: 12px; padding: 14px; box-shadow: 0 10px 40px rgba(0,0,0,.5); z-index: 50; }
 dialog#settings:not([open]) { display: none; }
@@ -130,3 +131,8 @@ input[type=color] { width: 56px; height: 34px; padding: 0; border: 1px solid var
 @media (max-width: 900px) {
   dialog#settings { left: 8px; right: 8px; top: auto; bottom: 8px; width: auto; max-height: 75vh; }
 }
+
+/* ---------- Приложение / полный экран ---------- */
+body { padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); min-height: 100vh; }
+@media (display-mode: fullscreen), (display-mode: standalone) { #btnInstall, #btnFull { display: none; } .gear:last-child { margin-left: auto; } }
+:fullscreen body, body.fs { overflow-y: auto; }

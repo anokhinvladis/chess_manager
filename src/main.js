@@ -1,7 +1,7 @@
 import { Chess } from 'chess.js';
 import { Engine, winPct, fmtEval } from './engine.js';
 import { OPENINGS, GROUPS, openingName, continuations, norm } from './openings.js';
-import { settings, applySettings, initSettingsUI, onSettingsChange } from './settings.js';
+import { settings, applySettings, initSettingsUI, onSettingsChange, saveSettings } from './settings.js';
 import { moveFeedback, play } from './feedback.js';
 
 const $ = (id) => document.getElementById(id);
@@ -100,12 +100,27 @@ function render() {
 }
 const BADGE = { best: '★', good: '✓', inacc: '?!', mistake: '?', blunder: '??' };
 
+function nextBookMove() {
+  const b = S.book; if (!b || b.ply >= b.op.moves.length) return null;
+  return S.game.moves({ verbose: true }).find((m) => norm(m.san) === b.op.moves[b.ply]) || null;
+}
+
 function drawArrows() {
   const list = [...S.arrows];
   if ($('optBest').checked && S.mode !== 'book' && !isOver()) {
     const ev = S.evals.get(S.game.fen());
     if (ev && ev.best && ev.best !== '(none)' && !list.some((a) => a.id === 'best')) {
       list.push({ id: 'best', from: ev.best.slice(0, 2), to: ev.best.slice(2, 4), color: '#3fb27f' });
+    }
+  }
+  const b = S.book;
+  if (S.mode === 'book' && b && !b.done && settings.bookAuto && S.game.turn() === b.color) {
+    const nm = nextBookMove();
+    if (nm && !list.length) list.push({ id: 'book', from: nm.from, to: nm.to, color: '#4da3ff' });
+  } else if (S.mode !== 'book' && settings.bookArrows && S.game.history().length < 20) {
+    for (const c of continuations(S.game.history())) {
+      const m = S.game.moves({ verbose: true }).find((x) => norm(x.san) === c.move);
+      if (m) list.push({ id: 'bk' + c.move, from: m.from, to: m.to, color: '#e0a43b' });
     }
   }
   let svg = '';
@@ -141,7 +156,11 @@ function renderOpening() {
   const hist = S.game.history();
   const op = openingName(hist);
   $('openingName').textContent = hist.length === 0 ? 'Начальная позиция' : op ? `${op.name} · ${op.eco}` : 'Дебют вне базы';
-  if (S.mode === 'book' && S.book) { $('bookMoves').textContent = ''; return; }
+  if (S.mode === 'book' && S.book) {
+    const nm = !S.book.done && settings.bookAuto && S.game.turn() === S.book.color ? nextBookMove() : null;
+    $('bookMoves').innerHTML = nm ? `Ход по книге: <b>${nm.san}</b>` : '';
+    return;
+  }
   const cont = continuations(hist);
   $('bookMoves').innerHTML = cont.length && hist.length < 20
     ? 'В базе дальше: ' + cont.slice(0, 6).map((c) => `<b>${c.move}</b>${c.names[0] ? ` (${c.names[0]})` : ''}`).join(', ')
@@ -581,6 +600,26 @@ function continueWithBot() {
   feed('info', 'Партия продолжается', 'Дебют сыгран — теперь играйте против бота, тренер следит за каждым ходом.');
   analyzeCurrent(); maybeBotMove();
 }
+
+/* ---------------- опции, PWA, полный экран ---------------- */
+$('optBookAuto').checked = settings.bookAuto;
+$('optBookArrows').checked = settings.bookArrows;
+$('optBookAuto').onchange = (e) => { settings.bookAuto = e.target.checked; saveSettings(); };
+$('optBookArrows').onchange = (e) => { settings.bookArrows = e.target.checked; saveSettings(); };
+
+const isApp = matchMedia('(display-mode: fullscreen)').matches || matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+$('btnFull').onclick = async () => {
+  try {
+    if (document.fullscreenElement) await document.exitFullscreen();
+    else await document.documentElement.requestFullscreen({ navigationUI: 'hide' });
+  } catch { alert('Этот браузер не поддерживает полноэкранный режим. На iPhone: «Поделиться» → «На экран Домой» — приложение откроется без панелей браузера.'); }
+};
+if (!document.documentElement.requestFullscreen) $('btnFull').title = 'Полный экран недоступен: добавьте на экран Домой';
+let installEvt = null;
+window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installEvt = e; if (!isApp) $('btnInstall').hidden = false; });
+$('btnInstall').onclick = async () => { if (!installEvt) return; installEvt.prompt(); await installEvt.userChoice; installEvt = null; $('btnInstall').hidden = true; };
+window.addEventListener('appinstalled', () => ($('btnInstall').hidden = true));
+if ('serviceWorker' in navigator && import.meta.env.PROD) navigator.serviceWorker.register(`${import.meta.env.BASE_URL}sw.js`).catch(() => {});
 
 /* ---------------- старт ---------------- */
 applySettings();

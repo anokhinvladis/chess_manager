@@ -2,13 +2,20 @@
 <html lang="ru">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#1b1d21" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Шахматы" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
   <title>Шахматный тренер</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 100 100%27%3E%3Ctext y=%27.9em%27 font-size=%2790%27%3E♞%3C/text%3E%3C/svg%3E" />
   <link rel="stylesheet" href="/src/style.css" />
 </head>
 <body>
-  <header><h1>♞ Шахматный тренер</h1><span id="engineState" class="muted">загрузка движка…</span><button id="btnSettings" class="gear" title="Настройки">⚙ Настройки</button></header>
+  <header><h1>♞ Шахматный тренер</h1><span id="engineState" class="muted">загрузка движка…</span><button id="btnInstall" class="gear" hidden>⤓ Установить</button><button id="btnFull" class="gear" title="Полный экран">⛶</button><button id="btnSettings" class="gear" title="Настройки">⚙ Настройки</button></header>
   <main>
     <section class="left">
       <div class="boardwrap">
@@ -58,6 +65,7 @@
           <select id="bookColor"><option value="all">Все</option><option value="w">За белых</option><option value="b">За чёрных</option></select>
         </div>
         <div id="bookList"></div>
+        <label class="check"><input type="checkbox" id="optBookAuto" /> Показывать следующий ход по книге автоматически</label>
         <div id="bookInfo" hidden></div>
       </div>
 
@@ -68,6 +76,7 @@
         </div>
         <div id="openingName" class="opening">Начальная позиция</div>
         <div id="bookMoves" class="muted small"></div>
+        <label class="check"><input type="checkbox" id="optBookArrows" /> Стрелки ходов из дебютной базы</label>
         <label class="check"><input type="checkbox" id="optBest" /> Всегда показывать лучший ход (стрелка)</label>
         <div id="feed"></div>
       </div>

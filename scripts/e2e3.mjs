@@ -1,0 +1,12 @@
+import puppeteer from 'puppeteer-core';
+const b = await puppeteer.connect({ browserURL: 'http://localhost:9334', defaultViewport: { width: 1200, height: 850 } });
+const p = await b.newPage();
+p.on('pageerror', (e) => console.log('PAGEERR', e.message));
+p.on('console', (m) => m.type() === 'error' && console.log('CONSOLE', m.text()));
+await p.goto('http://localhost:5199/');
+await p.waitForFunction(() => document.getElementById('engineState').textContent.includes('готов'), { timeout: 20000 });
+await p.click('[data-mode="book"]'); await p.click('.op'); await p.click('#bkTrain');
+await new Promise((r) => setTimeout(r, 1200));
+console.log('arrow lines:', await p.$$eval('#arrows line', (l) => l.length), '| text:', await p.$eval('#bookMoves', (e) => e.textContent));
+await p.screenshot({ path: 'scripts/shot4.png' });
+await p.close(); b.disconnect();
