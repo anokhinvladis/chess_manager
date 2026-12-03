@@ -3,6 +3,7 @@ import { Engine, winPct, fmtEval } from './engine.js';
 import { OPENINGS, GROUPS, openingName, continuations, norm } from './openings.js';
 import { settings, applySettings, initSettingsUI, onSettingsChange, saveSettings } from './settings.js';
 import { moveFeedback, play } from './feedback.js';
+import { saveAppGame, initStatsUI, renderStats } from './stats.js';
 
 const $ = (id) => document.getElementById(id);
 const FILES = 'abcdefgh';
@@ -42,6 +43,8 @@ const S = {
   botTok: 0,
   busy: false,        // идёт оценка хода тренером
   book: null,         // {op, ply, errors, hintShown}
+  gameId: null,       // id текущей партии с ботом (для журнала)
+  saved: false,
   chosenOp: null,
 };
 
@@ -329,6 +332,7 @@ async function playMove(m, byUser) {
   }
   if (isOver()) {
     updateEvalBar(terminalEval(S.game));
+    saveCurrentGame();
     if (S.mode === 'bot') feed('info', 'Партия окончена', 'Нажмите «Новая партия», чтобы сыграть ещё.');
     return;
   }
@@ -408,7 +412,21 @@ function askPromo(color) {
 }
 
 /* ---------------- новая партия / режимы ---------------- */
+function saveCurrentGame() {
+  if (S.mode !== 'bot' || S.saved || !S.gameId) return;
+  const g = S.game; const moves = g.history();
+  if (moves.length < 6) return;
+  let result = '*';
+  if (g.isCheckmate()) result = g.turn() === S.userColor ? 'L' : 'W';
+  else if (g.isGameOver()) result = 'D';
+  saveAppGame({ id: S.gameId, color: S.userColor, result, moves, level: $('botLevel').value });
+  S.saved = true;
+}
+window.addEventListener('pagehide', saveCurrentGame);
+
 function resetGame(fen) {
+  saveCurrentGame();
+  S.gameId = S.mode === 'bot' ? 'app_' + Date.now() : null; S.saved = false;
   S.botTok++; S.thinking = false;
   S.game = fen ? new Chess(fen) : new Chess();
   S.annot = []; S.arrows = []; S.sel = null; S.targets = []; S.book = null;
@@ -434,13 +452,15 @@ function newFreeGame() {
 }
 
 function setMode(m) {
+  saveCurrentGame();
   S.mode = m;
   document.querySelectorAll('#tabs button').forEach((b) => b.classList.toggle('on', b.dataset.mode === m));
-  for (const k of ['bot', 'free', 'book']) $('panel-' + k).hidden = k !== m;
+  for (const k of ['bot', 'free', 'book', 'stats']) $('panel-' + k).hidden = k !== m;
   $('btnHint').disabled = false;
   if (m === 'bot') newBotGame();
   else if (m === 'free') newFreeGame();
-  else { resetGame(); S.orient = 'w'; render(); updateEvalBar({ cp: 0, mate: null }); renderBookList(); }
+  else if (m === 'book') { resetGame(); S.orient = 'w'; render(); updateEvalBar({ cp: 0, mate: null }); renderBookList(); }
+  else { resetGame(); S.orient = 'w'; render(); updateEvalBar({ cp: 0, mate: null }); renderStats(); }
 }
 document.querySelectorAll('#tabs button').forEach((b) => (b.onclick = () => setMode(b.dataset.mode)));
 $('btnNewBot').onclick = newBotGame;
@@ -622,6 +642,7 @@ window.addEventListener('appinstalled', () => ($('btnInstall').hidden = true));
 if ('serviceWorker' in navigator && import.meta.env.PROD) navigator.serviceWorker.register(`${import.meta.env.BASE_URL}sw.js`).catch(() => {});
 
 /* ---------------- старт ---------------- */
+initStatsUI({ train: (op) => { S.chosenOp = op; setMode('book'); renderBookList(); renderBookInfo(); startBook(op); } });
 applySettings();
 initSettingsUI();
 onSettingsChange(render);

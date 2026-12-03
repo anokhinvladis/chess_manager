@@ -1,0 +1,22 @@
+import puppeteer from 'puppeteer-core';
+const b = await puppeteer.connect({ browserURL: 'http://localhost:9334', defaultViewport: { width: 1200, height: 900 } });
+const p = await b.newPage();
+p.on('pageerror', (e) => console.log('PAGEERR', e.message));
+p.on('console', (m) => m.type() === 'error' && console.log('CONSOLE', m.text()));
+await p.goto('http://localhost:5199/');
+await p.evaluate(() => {
+  const L = ['e4 e5 Nf3 Nc6 Bc4 Bc5 c3 Nf6 d3 d6', 'e4 e5 Nf3 Nc6 Bc4 Nf6 Ng5 d5 exd5 Nxd5', 'e4 e5 Nf3 Nc6 Bb5 a6 Ba4 Nf6 O-O Be7', 'd4 d5 Bf4 Nf6 e3 e6 Nf3 Bd6', 'e4 e5 Nf3 Nc6 Bc4 Bc5 b4 Bxb4 c3 Ba5', 'e4 e5 Nf3 Nc6 Bc4 Bc5 c3 Nf6 d3 d6 O-O O-O'];
+  const R = ['W', 'L', 'D', 'W', 'L', 'W'];
+  const B = ['e4 c5 Nf3 d6 d4 cxd4 Nxd4 Nf6 Nc3 a6', 'e4 c5 Nc3 Nc6 g3 g6', 'e4 e6 d4 d5 Nc3 Nf6', 'e4 c5 Nf3 Nc6 d4 cxd4 Nxd4 Nf6'];
+  const games = [];
+  L.forEach((m, i) => games.push({ id: 'a' + i, src: 'app', date: Date.now(), color: 'w', result: R[i], moves: m.split(' ') }));
+  B.forEach((m, i) => games.push({ id: 'b' + i, src: 'lichess', date: Date.now(), color: 'b', result: ['L', 'W', 'L', 'W'][i], moves: m.split(' ') }));
+  localStorage.setItem('chess_manager_games_v1', JSON.stringify(games));
+});
+await p.reload();
+await p.waitForSelector('[data-mode="stats"]');
+await p.click('[data-mode="stats"]'); await new Promise((r) => setTimeout(r, 500));
+await p.click('details.fam > summary');
+await p.screenshot({ path: 'scripts/shot5.png' });
+console.log(await p.$eval('#stOut', (e) => e.innerText.slice(0, 700)));
+await p.close(); b.disconnect();

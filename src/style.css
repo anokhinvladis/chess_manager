@@ -61,8 +61,8 @@ select, button { font: inherit; color: var(--text); background: #2f333b; border:
 button { cursor: pointer; } button:hover:not(:disabled) { background: #3a3f48; } button:disabled { opacity: .45; cursor: default; }
 button.primary { background: var(--accent); border-color: var(--accent); color: #07131f; font-weight: 700; }
 button.primary:hover:not(:disabled) { background: #74add9; }
-nav#tabs { display: flex; gap: 6px; }
-nav#tabs button { flex: 1; }
+nav#tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+nav#tabs button { flex: 1 1 22%; padding: 7px 4px; }
 nav#tabs button.on { background: var(--accent); border-color: var(--accent); color: #07131f; font-weight: 700; }
 
 .coachhead { display: flex; justify-content: space-between; align-items: center; }
@@ -136,3 +136,19 @@ input[type=color] { width: 56px; height: 34px; padding: 0; border: 1px solid var
 body { padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); min-height: 100vh; }
 @media (display-mode: fullscreen), (display-mode: standalone) { #btnInstall, #btnFull { display: none; } .gear:last-child { margin-left: auto; } }
 :fullscreen body, body.fs { overflow-y: auto; }
+
+/* ---------- Статистика дебютов ---------- */
+#panel-stats input[type=text], #panel-stats input:not([type]), #panel-stats textarea { font: inherit; color: var(--text); background: #1f2227; border: 1px solid var(--line); border-radius: 7px; padding: 7px 10px; flex: 1; min-width: 0; width: 100%; }
+#panel-stats .row input { width: auto; }
+#panel-stats details > summary { cursor: pointer; }
+#stOut { display: flex; flex-direction: column; gap: 6px; max-height: 60vh; overflow-y: auto; }
+#stOut h4 { margin: 8px 0 2px; }
+details.fam { background: #1f2227; border-radius: 8px; padding: 6px 10px; }
+details.fam > summary { display: grid; grid-template-columns: 1fr auto; gap: 2px 8px; list-style: none; }
+details.fam > summary::-webkit-details-marker { display: none; }
+details.fam .fn { font-weight: 600; } details.fam .fc { text-align: right; color: var(--muted); }
+details.fam .wdl, details.fam > summary > .muted { grid-column: 1 / -1; }
+.wdl { display: flex; height: 6px; border-radius: 3px; overflow: hidden; background: #333; }
+.wdl i { display: block; } .wdl .w { background: var(--best); } .wdl .d { background: #888; } .wdl .l { background: var(--blunder); }
+.var { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 5px 0 0 10px; font-size: 13px; border-top: 1px solid var(--line); margin-top: 5px; }
+.var button { padding: 2px 8px; min-height: 0; }
