@@ -681,6 +681,16 @@ $('btnInstall').onclick = async () => { if (!installEvt) return; installEvt.prom
 window.addEventListener('appinstalled', () => ($('btnInstall').hidden = true));
 if ('serviceWorker' in navigator && import.meta.env.PROD) navigator.serviceWorker.register(`${import.meta.env.BASE_URL}sw.js`).catch(() => {});
 
+/* На компьютере кнопки действий живут в шапке, на телефоне — под доской */
+const mqDesktop = matchMedia('(min-width: 901px)');
+function placeQuick() {
+  const q = $('quick');
+  if (mqDesktop.matches) document.querySelector('header').appendChild(q);
+  else document.querySelector('.left').appendChild(q);
+}
+mqDesktop.addEventListener('change', placeQuick);
+placeQuick();
+
 /* ---------------- старт ---------------- */
 initStatsUI({ train: (op) => { S.chosenOp = op; setMode('book'); renderBookList(); renderBookInfo(); startBook(op); } });
 initReview({ S, render, analyst, updateEvalBar, feed, closeSheet, openSheet, drawArrows, saveGame: saveCurrentGame });

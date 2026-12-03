@@ -253,3 +253,20 @@ nav#tabs button { flex: 1 1 auto; font-size: 13px; padding: 7px 8px; }
   #strip { height: 100px; }
 }
 @media (max-width: 900px) { #quick button { font-size: 11px; } #quick .ic { display: block; } #quick .lb { display: block; } }
+
+/* ===== Компьютер: кнопки в шапке, строгая высота информационной полосы ===== */
+@media (min-width: 901px) {
+  :root { --board: min(calc(100vh - 46px - 24px - 120px - 14px), 760px, calc(100vw - 560px)); }
+  header { gap: 14px; }
+  header #quick { margin-left: auto; width: auto; max-width: none; display: flex; gap: 6px; }
+  header #quick button { flex: none; padding: 5px 12px; white-space: nowrap; }
+  header #quick .ic, header #quick .lb { display: inline; }
+  #strip { height: 120px; overflow: hidden; }
+  #strip .opening { white-space: nowrap; }
+  #bookMoves { -webkit-line-clamp: 1; }
+  .msg { -webkit-line-clamp: 2; }
+  .msg:has(.acts) { display: block; max-height: 4.2em; overflow: hidden; }
+}
+@media (min-width: 901px) and (max-width: 1150px) {
+  header #quick .lb { display: none; }
+}
