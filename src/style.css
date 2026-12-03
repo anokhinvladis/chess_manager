@@ -2,7 +2,7 @@
   --bg: #1b1d21; --card: #25282e; --line: #353a42; --text: #e8e9ec; --muted: #9aa0aa;
   --accent: #5b9bd5; --light: #ead9b6; --dark: #b08a5f;
   --best: #3fb27f; --good: #7fc97f; --inacc: #e2c14b; --mistake: #e8873a; --blunder: #d9534f;
-  --board: min(78vh, 640px);
+  --board: min(66vh, 620px);
 }
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.4 "Segoe UI", system-ui, sans-serif; }
@@ -152,3 +152,83 @@ details.fam .wdl, details.fam > summary > .muted { grid-column: 1 / -1; }
 .wdl i { display: block; } .wdl .w { background: var(--best); } .wdl .d { background: #888; } .wdl .l { background: var(--blunder); }
 .var { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 5px 0 0 10px; font-size: 13px; border-top: 1px solid var(--line); margin-top: 5px; }
 .var button { padding: 2px 8px; min-height: 0; }
+
+/* ================= Информационная полоса под доской ================= */
+html { overscroll-behavior: none; }
+#strip, #quick, #rvbar { width: calc(var(--board) + 32px); max-width: 100%; }
+#strip { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 6px 10px; min-height: 84px; overflow: hidden; }
+#strip .srow { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-weight: 600; font-size: 14px; }
+#strip .evaltext { font-size: 17px; }
+#strip .opening { margin: 0; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#bookMoves { color: #9fd0ff; }
+#bookMoves:empty { display: none; }
+.msg { margin-top: 3px; font-size: 13px; line-height: 1.3; border-left: 3px solid var(--line); padding-left: 8px; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.msg.best { border-color: var(--best); } .msg.good { border-color: var(--good); } .msg.inacc { border-color: var(--inacc); }
+.msg.mistake { border-color: var(--mistake); } .msg.blunder { border-color: var(--blunder); } .msg.info { border-color: var(--accent); }
+.msg:has(.acts) { display: block; }
+.msg .acts { display: flex; gap: 6px; margin-top: 3px; } .msg .acts button { padding: 2px 8px; font-size: 12px; min-height: 0; }
+#quick { display: flex; gap: 6px; }
+#quick button { flex: 1; }
+#rvbar { display: none; background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 6px 8px; }
+.rvchart { width: 100%; height: 56px; border-radius: 6px; display: block; touch-action: none; cursor: pointer; }
+#rvbar .rvchart { height: 40px; }
+.nav { align-items: center; justify-content: space-between; flex-wrap: nowrap; margin: 4px 0; }
+.nav button { padding: 4px 12px; }
+.rvtxt { flex: 1; text-align: center; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rvacc a { color: var(--accent); }
+.c-best { color: var(--best); } .c-good { color: var(--good); } .c-inacc { color: var(--inacc); } .c-mistake { color: var(--mistake); } .c-blunder { color: var(--blunder); }
+.rvsum { display: flex; gap: 8px; } .rvside { flex: 1; background: #1f2227; border-radius: 8px; padding: 6px 10px; display: flex; flex-direction: column; }
+.rvside .acc { font-size: 24px; font-weight: 800; }
+progress { width: 100%; height: 10px; accent-color: var(--accent); }
+#bottombar { display: none; }
+
+/* ================= Телефон: как приложение, без прокрутки страницы ================= */
+@media (max-width: 900px) {
+  :root { --board: min(calc(100vw - 28px), calc(100dvh - 272px - env(safe-area-inset-top) - env(safe-area-inset-bottom)), 640px); }
+  html, body { height: 100%; overflow: hidden; }
+  body { display: flex; flex-direction: column; height: 100dvh; position: fixed; inset: 0; width: 100%; }
+  header { flex: 0 0 auto; padding: 4px 10px; gap: 6px; height: 44px; align-items: center; }
+  header .gear .lb, #engineState { display: none; }
+  header .gear { margin-left: 0; min-height: 36px; padding: 4px 10px; }
+  header h1 { margin-right: auto; }
+  main { flex: 1 1 auto; min-height: 0; padding: 6px 8px 0; gap: 6px; flex-wrap: nowrap; flex-direction: column; align-items: center; justify-content: flex-start; overflow: hidden; }
+  .left { flex: 1 1 auto; min-height: 0; gap: 6px; align-items: center; width: 100%; }
+  #strip, #quick, #rvbar { width: calc(var(--board) + 18px); }
+  #strip { height: 84px; min-height: 0; }
+  #quick button { min-height: 40px; padding: 4px 2px; font-size: 13px; }
+  #quick .ic { font-size: 16px; }
+  body[data-mode="review"] #strip { display: none; }
+  body[data-mode="review"] #rvbar { display: block; }
+
+  /* шторка с панелями */
+  aside#sheet { position: fixed; left: 0; right: 0; top: calc(44px + env(safe-area-inset-top)); bottom: calc(56px + env(safe-area-inset-bottom)); width: auto; z-index: 20; background: var(--bg); padding: 8px; overflow-y: auto; overscroll-behavior: contain; display: none; gap: 10px; -webkit-overflow-scrolling: touch; }
+  body.sheet-open aside#sheet { display: flex; }
+  aside#sheet > * { flex: 0 0 auto; }
+  #stOut, #bookList { max-height: none; overflow: visible; }
+
+  #bottombar { display: flex; position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; background: var(--card); border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom); }
+  #bottombar button { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 1px; border: none; border-radius: 0; background: none; padding: 5px 0; font-size: 11px; min-height: 56px; color: var(--muted); }
+  #bottombar button .ic { font-size: 20px; line-height: 1.1; }
+  #bottombar button.on { color: var(--accent); background: #2a3340; }
+  body { padding: env(safe-area-inset-top) 0 0 0; }
+  dialog#settings { z-index: 60; }
+}
+@media (max-width: 900px) and (max-height: 640px) {
+  :root { --board: min(calc(100vw - 28px), calc(100dvh - 250px), 640px); }
+  #strip { height: 70px; }
+  .msg { -webkit-line-clamp: 2; }
+}
+
+.mobile-only { display: none; }
+@media (max-width: 900px) {
+  nav#tabs { display: none; }
+  .mobile-only { display: block; }
+}
+@media (max-width: 900px) and (min-height: 720px) {
+  :root { --board: min(calc(100vw - 28px), calc(100dvh - 320px - env(safe-area-inset-top) - env(safe-area-inset-bottom)), 640px); }
+  #strip { height: 130px; }
+  .msg { -webkit-line-clamp: 5; }
+}
+
+nav#tabs button { flex: 1 1 auto; font-size: 13px; padding: 7px 8px; }
+#bookMoves { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: 12px; }

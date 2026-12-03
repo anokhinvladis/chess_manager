@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content" />
   <meta name="theme-color" content="#1b1d21" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -15,7 +15,14 @@
   <link rel="stylesheet" href="/src/style.css" />
 </head>
 <body>
-  <header><h1>♞ Шахматный тренер</h1><span id="engineState" class="muted">загрузка движка…</span><button id="btnInstall" class="gear" hidden>⤓ Установить</button><button id="btnFull" class="gear" title="Полный экран">⛶</button><button id="btnSettings" class="gear" title="Настройки">⚙ Настройки</button></header>
+  <header>
+    <h1>♞ <span class="lb">Шахматный тренер</span></h1>
+    <span id="engineState" class="muted">загрузка движка…</span>
+    <button id="btnInstall" class="gear" hidden>⤓<span class="lb"> Установить</span></button>
+    <button id="btnFull" class="gear" title="Полный экран">⛶</button>
+    <button id="btnSettings" class="gear" title="Настройки">⚙<span class="lb"> Настройки</span></button>
+  </header>
+
   <main>
     <section class="left">
       <div class="boardwrap">
@@ -26,15 +33,31 @@
           <div id="promo" hidden></div>
         </div>
       </div>
-      <div id="status"></div>
+
+      <div id="strip">
+        <div class="srow"><span id="status"></span><span id="evalText" class="evaltext">0.0</span></div>
+        <div id="openingName" class="opening">Начальная позиция</div>
+        <div id="bookMoves" class="small"></div>
+        <div id="stripMsg" class="msg" hidden></div>
+      </div>
+
+      <div id="rvbar"></div>
+
+      <div class="row controls" id="quick">
+        <button id="btnUndo"><span class="ic">↶</span><span class="lb"> Назад</span></button>
+        <button id="btnHint"><span class="ic">💡</span><span class="lb"> Подсказка</span></button>
+        <button id="btnFlip"><span class="ic">⇅</span><span class="lb"> Развернуть</span></button>
+        <button id="btnPgn"><span class="ic">📋</span><span class="lb"> PGN</span></button>
+      </div>
     </section>
 
-    <aside>
+    <aside id="sheet">
       <nav id="tabs">
-        <button data-mode="bot" class="on">Игра с ботом</button>
-        <button data-mode="free">Свободная игра</button>
-        <button data-mode="book">Дебюты</button>
-        <button data-mode="stats">Мои дебюты</button>
+        <button data-view="bot" class="on">Игра с ботом</button>
+        <button data-view="free">Свободная</button>
+        <button data-view="book">Дебюты</button>
+        <button data-view="stats">Мои дебюты</button>
+        <button data-view="review">Разбор</button>
       </nav>
 
       <div id="panel-bot" class="card panel">
@@ -53,6 +76,7 @@
           <select id="botColor"><option value="w">Белые</option><option value="b">Чёрные</option><option value="r">Случайно</option></select>
         </label>
         <button id="btnNewBot" class="primary">Новая партия</button>
+        <button class="mobile-only" id="btnGoFree">Свободная игра (за обе стороны)</button>
       </div>
 
       <div id="panel-free" class="card panel" hidden>
@@ -71,30 +95,25 @@
       </div>
 
       <div id="panel-stats" class="card panel" hidden></div>
+      <div id="panel-review" class="card panel" hidden></div>
 
       <div class="card" id="coach">
-        <div class="coachhead">
-          <b>Тренер</b>
-          <span id="evalText" class="evaltext">0.0</span>
-        </div>
-        <div id="openingName" class="opening">Начальная позиция</div>
-        <div id="bookMoves" class="muted small"></div>
         <label class="check"><input type="checkbox" id="optBookArrows" /> Стрелки ходов из дебютной базы</label>
         <label class="check"><input type="checkbox" id="optBest" /> Всегда показывать лучший ход (стрелка)</label>
         <div id="feed"></div>
       </div>
 
-      <div class="card">
-        <div id="moves"></div>
-        <div class="row controls">
-          <button id="btnUndo">↶ Взять назад</button>
-          <button id="btnHint">💡 Подсказка</button>
-          <button id="btnFlip">⇅ Перевернуть</button>
-          <button id="btnPgn">📋 PGN</button>
-        </div>
-      </div>
+      <div class="card"><div id="moves"></div></div>
     </aside>
   </main>
+
+  <nav id="bottombar">
+    <button data-bar="board"><span class="ic">♟</span><span>Доска</span></button>
+    <button data-bar="bot"><span class="ic">🤖</span><span>Игра</span></button>
+    <button data-bar="book"><span class="ic">📖</span><span>Дебюты</span></button>
+    <button data-bar="stats"><span class="ic">📊</span><span>Статистика</span></button>
+    <button data-bar="review"><span class="ic">🔍</span><span>Разбор</span></button>
+  </nav>
 
   <dialog id="settings">
     <div class="dhead"><b>Настройки</b><button id="btnSettingsClose">✕</button></div>
@@ -121,6 +140,7 @@
     <div id="vibeNote" class="muted small" hidden>Это устройство или браузер не поддерживает вибрацию (на iPhone её нет, на Android работает).</div>
     <button id="btnReset">Сбросить по умолчанию</button>
   </dialog>
+
   <script type="module" src="/src/main.js"></script>
 </body>
 </html>

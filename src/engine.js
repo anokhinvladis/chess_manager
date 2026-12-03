@@ -78,3 +78,23 @@ export function fmtEval(r) {
   const v = r.cp / 100;
   return (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toFixed(1);
 }
+
+// Пороги потери шансов на победу (в процентных пунктах)
+export const T = { good: 3, inacc: 8, mistake: 15, blunder: 25 };
+
+export function classify(loss, isBest) {
+  if (isBest || loss < 1) return 'best';
+  if (loss < T.good) return 'good';
+  if (loss < T.inacc) return 'inacc';
+  if (loss < T.mistake) return 'mistake';
+  return 'blunder';
+}
+
+/** Потеря шансов (в п.п.) ходом цвета color между оценками до/после (cp — с точки зрения белых). */
+export function winLoss(color, cpBefore, cpAfter) {
+  const wb = winPct(cpBefore); const wa = winPct(cpAfter);
+  return Math.max(0, color === 'w' ? wb - wa : wa - wb);
+}
+
+/** Точность одного хода (формула lichess), 0..100 */
+export const moveAccuracy = (loss) => Math.max(0, Math.min(100, 103.1668 * Math.exp(-0.04354 * loss) - 3.1669));

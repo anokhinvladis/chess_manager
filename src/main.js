@@ -1,9 +1,10 @@
 import { Chess } from 'chess.js';
-import { Engine, winPct, fmtEval } from './engine.js';
+import { Engine, winPct, fmtEval, classify, winLoss } from './engine.js';
 import { OPENINGS, GROUPS, openingName, continuations, norm } from './openings.js';
 import { settings, applySettings, initSettingsUI, onSettingsChange, saveSettings } from './settings.js';
 import { moveFeedback, play } from './feedback.js';
 import { saveAppGame, initStatsUI, renderStats } from './stats.js';
+import { initReview, renderReview, drillMove, drillHint, reviewStep, reviewHint } from './review.js';
 
 const $ = (id) => document.getElementById(id);
 const FILES = 'abcdefgh';
@@ -23,8 +24,6 @@ const LEVELS = [
   { max: true, ms: 1000 },
 ];
 
-// Пороги потери шансов на победу (в процентных пунктах) для оценки хода
-const T = { good: 3, inacc: 8, mistake: 15, blunder: 25 };
 
 const analyst = new Engine(); // тренер: оценка позиций
 const bot = new Engine();     // соперник
@@ -45,6 +44,7 @@ const S = {
   book: null,         // {op, ply, errors, hintShown}
   gameId: null,       // id текущей партии с ботом (для журнала)
   saved: false,
+  drill: null,
   chosenOp: null,
 };
 
@@ -64,6 +64,7 @@ const isOver = () => S.game.isGameOver();
 
 /* ---------------- отрисовка доски ---------------- */
 function render() {
+  document.body.dataset.mode = S.mode;
   const g = S.game;
   const board = g.board();
   const hist = g.history({ verbose: true });
@@ -176,6 +177,8 @@ function renderStatus() {
   if (g.isCheckmate()) s = `Мат! Победили ${g.turn() === 'w' ? 'чёрные' : 'белые'}.`;
   else if (g.isStalemate()) s = 'Пат — ничья.';
   else if (g.isDraw()) s = 'Ничья.';
+  else if (S.mode === 'drill') s = 'Найдите лучший ход';
+  else if (S.mode === 'review') s = 'Разбор партии';
   else s = `Ход ${g.turn() === 'w' ? 'белых' : 'чёрных'}${g.inCheck() ? ' (шах)' : ''}`;
   if (S.thinking) s += ' · бот думает…';
   $('status').textContent = s;
@@ -202,15 +205,14 @@ function feed(cls, title, body = '', actions = []) {
     d.appendChild(a);
   }
   $('feed').prepend(d);
+  const sm = $('stripMsg'); sm.hidden = false; sm.className = 'msg ' + cls;
+  sm.innerHTML = `<b>${title}</b> ${body}`;
+  if (actions.length) {
+    const a = document.createElement('div'); a.className = 'acts';
+    for (const [label, fn] of actions) { const b = document.createElement('button'); b.textContent = label; b.onclick = fn; a.appendChild(b); }
+    sm.appendChild(a);
+  }
   while ($('feed').children.length > 30) $('feed').lastChild.remove();
-}
-
-function classify(loss, isBest) {
-  if (isBest || loss < 1) return 'best';
-  if (loss < T.good) return 'good';
-  if (loss < T.inacc) return 'inacc';
-  if (loss < T.mistake) return 'mistake';
-  return 'blunder';
 }
 
 function terminalEval(chess) {
@@ -235,8 +237,7 @@ async function coachMove(fenBefore, mv, ply) {
     }
     if (!before || !aft || S.game.history().length < ply + 1 || S.game.history({ verbose: true })[ply].after !== mv.after) return;
 
-    const wb = winPct(before.cp); const wa = winPct(aft.cp);
-    const loss = Math.max(0, mv.color === 'w' ? wb - wa : wa - wb);
+    const loss = winLoss(mv.color, before.cp, aft.cp);
     const uci = mv.from + mv.to + (mv.promotion || '');
     const isBest = before.best === uci;
     const cls = classify(loss, isBest);
@@ -302,6 +303,8 @@ async function analyzeCurrent() {
 
 /* ---------------- ходы ---------------- */
 function canUserMove() {
+  if (S.mode === 'review') return false;
+  if (S.mode === 'drill') return !!S.drill && !S.drill.done && !S.drill.checking && S.game.turn() === S.drill.cur.color;
   if (isOver() || S.thinking) return false;
   if (S.mode === 'bot') return S.game.turn() === S.userColor;
   if (S.mode === 'book') return S.book && S.game.turn() === S.book.color && !S.book.done;
@@ -314,6 +317,7 @@ async function userMove(from, to) {
   if (piece && piece.type === 'p' && (to[1] === '8' || to[1] === '1')) promotion = await askPromo(piece.color);
   const legal = S.game.moves({ square: from, verbose: true }).find((m) => m.to === to && (m.promotion || undefined) === promotion);
   if (!legal) return;
+  if (S.mode === 'drill') return drillMove(legal);
   if (S.mode === 'book' && S.book && !S.book.done) return bookUserMove(legal);
   await playMove(legal, true);
 }
@@ -377,7 +381,7 @@ $('board').addEventListener('pointerdown', (e) => {
   if (!canUserMove()) return;
   if (S.sel && S.targets.some((m) => m.to === sq)) { userMove(S.sel, sq); return; }
   const p = S.game.get(sq);
-  if (p && p.color === S.game.turn() && (S.mode === 'free' || p.color === (S.mode === 'bot' ? S.userColor : S.book && S.book.color))) {
+  if (p && p.color === S.game.turn() && (S.mode === 'free' || p.color === (S.mode === 'book' ? S.book && S.book.color : S.userColor))) {
     S.sel = sq;
     S.targets = S.game.moves({ square: sq, verbose: true });
     render();
@@ -435,7 +439,7 @@ function resetGame(fen) {
 }
 
 function newBotGame() {
-  resetGame(); play('start');
+  resetGame(); play('start'); closeSheet();
   const c = $('botColor').value;
   S.userColor = c === 'r' ? (Math.random() < 0.5 ? 'w' : 'b') : c;
   S.orient = S.userColor;
@@ -446,30 +450,66 @@ function newBotGame() {
 }
 
 function newFreeGame() {
-  resetGame(); S.orient = 'w'; render(); updateEvalBar({ cp: 0, mate: null });
+  closeSheet(); resetGame(); S.orient = 'w'; render(); updateEvalBar({ cp: 0, mate: null });
   feed('info', 'Свободная игра', 'Ходите за обе стороны — тренер оценит каждый ход.');
   analyzeCurrent();
 }
 
+const MODES = ['bot', 'free', 'book'];
+const VIEWS = ['bot', 'free', 'book', 'stats', 'review'];
+let view = 'bot';
+
+function showView(v) {
+  view = v;
+  document.querySelectorAll('#tabs button').forEach((b) => b.classList.toggle('on', b.dataset.view === v));
+  for (const k of VIEWS) $('panel-' + k).hidden = k !== v;
+  syncBar();
+}
+
+/** Нижняя «шторка» на телефоне (на компьютере aside виден всегда). */
+function openSheet() { document.body.classList.add('sheet-open'); syncBar(); }
+function closeSheet() { document.body.classList.remove('sheet-open'); syncBar(); }
+function syncBar() {
+  const open = document.body.classList.contains('sheet-open');
+  document.querySelectorAll('#bottombar button').forEach((b) => b.classList.toggle('on', b.dataset.bar === 'board' ? !open : open && b.dataset.bar === view));
+}
+
 function setMode(m) {
   saveCurrentGame();
+  S.drill = null;
   S.mode = m;
-  document.querySelectorAll('#tabs button').forEach((b) => b.classList.toggle('on', b.dataset.mode === m));
-  for (const k of ['bot', 'free', 'book', 'stats']) $('panel-' + k).hidden = k !== m;
+  showView(m);
   $('btnHint').disabled = false;
   if (m === 'bot') newBotGame();
   else if (m === 'free') newFreeGame();
-  else if (m === 'book') { resetGame(); S.orient = 'w'; render(); updateEvalBar({ cp: 0, mate: null }); renderBookList(); }
-  else { resetGame(); S.orient = 'w'; render(); updateEvalBar({ cp: 0, mate: null }); renderStats(); }
+  else { resetGame(); S.orient = 'w'; render(); updateEvalBar({ cp: 0, mate: null }); renderBookList(); }
 }
-document.querySelectorAll('#tabs button').forEach((b) => (b.onclick = () => setMode(b.dataset.mode)));
+
+/** Переключение вкладки: режимы с партией (бот/свободная/дебюты) начинают новую игру, только если режим сменился. */
+function goView(v) {
+  if (MODES.includes(v) && S.mode !== v) { setMode(v); openSheet(); return; }
+  showView(v);
+  if (v === 'stats') renderStats();
+  if (v === 'review') renderReview();
+}
+document.querySelectorAll('#tabs button').forEach((b) => (b.onclick = () => goView(b.dataset.view)));
+document.querySelectorAll('#bottombar button').forEach((b) => (b.onclick = () => {
+  const t = b.dataset.bar;
+  if (t === 'board') return closeSheet();
+  if (document.body.classList.contains('sheet-open') && view === t) return closeSheet();
+  goView(t); openSheet();
+}));
+$('strip').onclick = (e) => { if (!e.target.closest('button') && matchMedia('(max-width: 900px)').matches) { showView(view); openSheet(); } };
 $('btnNewBot').onclick = newBotGame;
 $('btnNewFree').onclick = newFreeGame;
+$('btnGoFree').onclick = () => { setMode('free'); closeSheet(); };
 
 /* ---------------- управление ---------------- */
 $('btnFlip').onclick = () => { S.orient = S.orient === 'w' ? 'b' : 'w'; render(); };
 $('optBest').onchange = drawArrows;
 $('btnUndo').onclick = () => {
+  if (S.mode === 'review') return reviewStep(-1);
+  if (S.mode === 'drill') return;
   if (S.busy || S.thinking) return;
   const n = S.game.history().length;
   if (!n) return;
@@ -483,6 +523,8 @@ $('btnUndo').onclick = () => {
   takeBackTo(n - 1);
 };
 $('btnHint').onclick = async () => {
+  if (S.mode === 'review') return reviewHint();
+  if (S.mode === 'drill') return drillHint();
   if (isOver()) return;
   if (S.mode === 'book' && S.book) return bookHint();
   const fen = S.game.fen();
@@ -532,7 +574,7 @@ function renderBookInfo() {
 }
 
 function showOpening(op) {
-  resetGame();
+  closeSheet(); resetGame();
   for (const m of op.moves) S.game.move(m);
   S.orient = op.color; S.annot = [];
   render(); analyzeCurrent();
@@ -540,7 +582,7 @@ function showOpening(op) {
 }
 
 function startBook(op) {
-  resetGame();
+  closeSheet(); resetGame();
   S.book = { op, ply: 0, color: op.color, errors: 0, wrong: 0, done: false };
   S.orient = op.color; S.userColor = op.color;
   render(); updateEvalBar({ cp: 0, mate: null });
@@ -608,9 +650,7 @@ function bookFinish() {
 
 function continueWithBot() {
   const fen = S.game.fen(); const color = S.book ? S.book.color : 'w';
-  S.mode = 'bot';
-  document.querySelectorAll('#tabs button').forEach((b) => b.classList.toggle('on', b.dataset.mode === 'bot'));
-  for (const k of ['bot', 'free', 'book']) $('panel-' + k).hidden = k !== 'bot';
+  S.mode = 'bot'; showView('bot'); closeSheet();
   const hist = S.game.history();
   resetGame(); // начинаем заново, но воспроизводим ходы, чтобы сохранить историю
   for (const m of hist) S.game.move(m);
@@ -643,7 +683,9 @@ if ('serviceWorker' in navigator && import.meta.env.PROD) navigator.serviceWorke
 
 /* ---------------- старт ---------------- */
 initStatsUI({ train: (op) => { S.chosenOp = op; setMode('book'); renderBookList(); renderBookInfo(); startBook(op); } });
+initReview({ S, render, analyst, updateEvalBar, feed, closeSheet, openSheet, drawArrows, saveGame: saveCurrentGame });
 applySettings();
 initSettingsUI();
 onSettingsChange(render);
-setMode('bot');
+setMode('bot'); closeSheet();
+if (window.visualViewport) window.addEventListener('resize', () => {});
